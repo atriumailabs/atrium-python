@@ -32,7 +32,7 @@ dev = [
   "pytest-asyncio==1.2.0",
   "respx==0.22.0",
   "pyright==1.1.406",
-  "datamodel-code-generator==0.34.0",
+  "datamodel-code-generator==0.92.0",
 ]
 
 [build-system]
