@@ -12,7 +12,7 @@ import time
 import uuid
 from datetime import datetime
 from contextlib import aclosing, asynccontextmanager, closing, contextmanager
-from typing import Any, AsyncIterator, Callable, Iterator, Mapping, TypeVar
+from typing import Any, AsyncGenerator, Callable, Generator, Mapping, TypeVar
 from urllib.parse import urlsplit
 
 import httpx
@@ -524,7 +524,9 @@ class Atrium(_Base):
             attempt += 1
 
     @contextmanager
-    def _open_stream(self, run_id: str, last_event_id: str | None, idle: float | None = 60.0) -> Iterator[httpx.Response]:
+    def _open_stream(
+        self, run_id: str, last_event_id: str | None, idle: float | None = 60.0
+    ) -> Generator[httpx.Response, None, None]:
         res = self._connect_stream(run_id, last_event_id, idle)
         try:
             yield res
@@ -668,7 +670,7 @@ class AsyncAtrium(_Base):
     @asynccontextmanager
     async def _open_stream(
         self, run_id: str, last_event_id: str | None, idle: float | None = 60.0
-    ) -> AsyncIterator[httpx.Response]:
+    ) -> AsyncGenerator[httpx.Response, None]:
         res = await self._connect_stream(run_id, last_event_id, idle)
         try:
             yield res

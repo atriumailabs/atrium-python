@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, RootModel
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, RootModel, StringConstraints
 
 
 class ActivityLogEntry(BaseModel):
@@ -765,13 +765,19 @@ class RunError(BaseModel):
     message: str
 
 
+MetadataAdditionalProperty = Annotated[str, Field(max_length=512)]
+
+
 class RunCreate(BaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
     input: Annotated[str, Field(max_length=100000, min_length=1)]
     conversation_id: str | None = None
-    metadata: dict[str, str] | None = None
+    metadata: Annotated[
+        dict[Annotated[str, StringConstraints(min_length=1, max_length=64)], MetadataAdditionalProperty] | None,
+        Field(max_length=16),
+    ] = None
 
 
 class RunPending(BaseModel):
