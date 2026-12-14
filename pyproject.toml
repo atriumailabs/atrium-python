@@ -29,7 +29,7 @@ Changelog = "https://github.com/atriumailabs/atrium-python/blob/main/CHANGELOG.m
 [dependency-groups]
 dev = [
   "pytest==8.4.2",
-  "pytest-asyncio==1.2.0",
+  "pytest-asyncio==1.5.0",
   "respx==0.22.0",
   "pyright==1.1.406",
   "datamodel-code-generator==0.34.0",
