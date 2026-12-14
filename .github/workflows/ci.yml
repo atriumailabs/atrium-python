@@ -1,0 +1,35 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        include:
+          - { python: "3.10", resolution: locked }
+          - { python: "3.13", resolution: locked, typing: true }
+          - { python: "3.14", resolution: locked }
+          - { python: "3.10", resolution: lowest-direct }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          python-version: ${{ matrix.python }}
+      - if: matrix.resolution == 'locked'
+        run: uv run --locked pytest -q
+      - if: matrix.typing
+        run: uv run --locked pyright
+      - if: matrix.resolution == 'lowest-direct'
+        run: uv run --isolated --resolution lowest-direct --with-editable . pytest -q
+      - run: uv build
