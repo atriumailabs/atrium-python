@@ -706,6 +706,11 @@ class Member(BaseModel):
     role: Literal['owner', 'admin', 'billing_admin', 'agent_builder', 'member'] | str
     team_ids: list[str]
     status: Literal['active', 'invited'] | str
+    last_active_at: AwareDatetime | None = None
+    sign_in: (
+        list[Literal['passkey', 'sso', 'google', 'github', 'microsoft', 'email']] | None
+    ) = None
+    added_at: AwareDatetime | None = None
     kind: Literal['person', 'service'] | str | None = None
 
 
@@ -765,6 +770,17 @@ class RunError(BaseModel):
     message: str
 
 
+class RunApprovalsItem(BaseModel):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    id: str
+    approvable: bool | None = None
+    """
+    For an approval: whether this key may approve it (`once`). A service account's key approves only a command Atrium holds in full; false means it can only be denied. Absent from servers older than this field.
+    """
+
+
 MetadataAdditionalProperty = Annotated[str, Field(max_length=512)]
 
 
@@ -782,7 +798,7 @@ class RunCreate(BaseModel):
 
 class RunPending(BaseModel):
     """
-    Only the person who started the run can answer it.
+    What the run waits on: its first open question, else its first approval. Only the person who started the run can answer it.
     """
 
     model_config = ConfigDict(
@@ -790,6 +806,10 @@ class RunPending(BaseModel):
     )
     kind: Literal['approval', 'clarify'] | str
     id: str
+    approvable: bool | None = None
+    """
+    For an approval: whether this key may approve it (`once`). A service account's key approves only a command Atrium holds in full; false means it can only be denied. Absent from servers older than this field.
+    """
 
 
 class RunStreamEventRunStarted(BaseModel):
@@ -1091,6 +1111,11 @@ class UsageDailyItem(BaseModel):
     model_config = ConfigDict(
         extra='allow',
     )
+    input_tokens: float
+    output_tokens: float
+    cost: float
+    chats: float
+    calls: float
     day: str
     tokens: float
 
@@ -1104,6 +1129,7 @@ class UsageByAgentItem(BaseModel):
     cost: float
     chats: float
     calls: float
+    agent_id: str
     label: str
     scope: str
 
@@ -1191,6 +1217,19 @@ class WebhookEndpointOwner(BaseModel):
     name: str
 
 
+class HttpStatus(RootModel[int]):
+    root: Annotated[int, Field(ge=-9007199254740991, le=9007199254740991)]
+
+
+class WebhookEndpointLastDelivery(BaseModel):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    at: AwareDatetime
+    status: Literal['pending', 'delivering', 'delivered', 'failed', 'skipped']
+    http_status: HttpStatus | None = None
+
+
 class WebhookEndpoint(BaseModel):
     model_config = ConfigDict(
         extra='allow',
@@ -1225,6 +1264,7 @@ class WebhookEndpoint(BaseModel):
     mine: bool
     service_account: bool
     previous_secret_until: AwareDatetime | None = None
+    last_delivery: WebhookEndpointLastDelivery | None = None
     created_at: AwareDatetime
 
 
@@ -1257,6 +1297,15 @@ class WebhookEndpointCreatedEndpointOwner(BaseModel):
     )
     id: str
     name: str
+
+
+class WebhookEndpointCreatedEndpointLastDelivery(BaseModel):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    at: AwareDatetime
+    status: Literal['pending', 'delivering', 'delivered', 'failed', 'skipped']
+    http_status: HttpStatus | None = None
 
 
 class WebhookEndpointCreatedEndpoint(BaseModel):
@@ -1296,6 +1345,7 @@ class WebhookEndpointCreatedEndpoint(BaseModel):
     mine: bool
     service_account: bool
     previous_secret_until: AwareDatetime | None = None
+    last_delivery: WebhookEndpointCreatedEndpointLastDelivery | None = None
     created_at: AwareDatetime
 
 
@@ -1423,6 +1473,15 @@ class WebhookSecretRotatedEndpointOwner(BaseModel):
     name: str
 
 
+class WebhookSecretRotatedEndpointLastDelivery(BaseModel):
+    model_config = ConfigDict(
+        extra='allow',
+    )
+    at: AwareDatetime
+    status: Literal['pending', 'delivering', 'delivered', 'failed', 'skipped']
+    http_status: HttpStatus | None = None
+
+
 class WebhookSecretRotatedEndpoint(BaseModel):
     model_config = ConfigDict(
         extra='allow',
@@ -1460,6 +1519,7 @@ class WebhookSecretRotatedEndpoint(BaseModel):
     mine: bool
     service_account: bool
     previous_secret_until: AwareDatetime | None = None
+    last_delivery: WebhookSecretRotatedEndpointLastDelivery | None = None
     created_at: AwareDatetime
 
 
@@ -1556,6 +1616,10 @@ class Run(BaseModel):
     error: RunError | None = None
     usage: RunUsage | None = None
     pending: RunPending | None = None
+    approvals: list[RunApprovalsItem] | None = None
+    """
+    Every approval the run waits on, in the order asked; `pending` shows a question first. Always sent by this version; absent from servers older than it.
+    """
     metadata: dict[str, str]
     created_at: AwareDatetime
     finished_at: AwareDatetime | None = None

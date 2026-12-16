@@ -3,6 +3,17 @@
 This SDK follows [semantic versioning](https://semver.org). Each release names the dated API
 version it was generated from (sent as `Atrium-Version`).
 
+## 1.1.0 — 16 December 2026
+
+API version `2026-12-13` (additive changes only).
+
+- Runs: `approvals`, every approval a run waits on (tools run in parallel), beside `pending`; each
+  carries `approvable`, whether the calling key may approve it (a service key only for a command
+  Atrium holds in full).
+- Audit log: filter by area and period (`area`, `from`, `to`).
+- Members: when each member was last active (`last_active_at`).
+- Errors a run's answer can return for runs started over A2A (`a2a_run`).
+
 ## 1.0.0 — 14 December 2026
 
 API version `2026-12-13`.
